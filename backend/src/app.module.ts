@@ -6,6 +6,7 @@ import { FavoritesModule } from './favorites/favorites.module';
 import { FavoritesService } from './favorites/favorites.service';
 import { AuthService } from './auth/auth.service';
 import { AuthController } from './auth/auth.controller';
+import { OpinionsModule } from './opinions/opinions.module';
 
 @Module({
   imports: [
@@ -13,6 +14,7 @@ import { AuthController } from './auth/auth.controller';
     PrismaModule,
     MoviesModule,
     FavoritesModule,
+    OpinionsModule,
   ],
   providers: [FavoritesService, AuthService],
   controllers: [AuthController],
