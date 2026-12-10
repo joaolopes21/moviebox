@@ -16,6 +16,9 @@ const pending = ref(true);
 const error = ref(false);
 const isFavorite = ref(false);
 const loadingFavorite = ref(false);
+const opinionText = ref('');
+const savingOpinion = ref(false);
+const opinionSaved = ref(false);
 
 const posterUrl = computed(() => {
   return movie.value?.poster_path
@@ -34,11 +37,42 @@ const loadMovie = async () => {
     const response = await axios.get(`${API_BASE}/movies/${movieId}`);
     movie.value = response.data;
     await checkFavorite();
+    await loadOpinion();
   } catch (err) {
     console.error('Erro ao carregar filme:', err);
     error.value = true;
   } finally {
     pending.value = false;
+  }
+};
+
+const loadOpinion = async () => {
+  try {
+    const response = await axios.get(
+      `${API_BASE}/opinions/${authStore.userId}/${movieId}`,
+    );
+    if (response.data) {
+      opinionText.value = response.data.text;
+    }
+  } catch (err) {
+    console.error('Erro ao carregar opinião:', err);
+  }
+};
+
+const saveOpinion = async () => {
+  savingOpinion.value = true;
+  opinionSaved.value = false;
+  try {
+    await axios.put(
+      `${API_BASE}/opinions/${authStore.userId}/${movieId}`,
+      { text: opinionText.value },
+    );
+    opinionSaved.value = true;
+    setTimeout(() => { opinionSaved.value = false; }, 2000);
+  } catch (err) {
+    console.error('Erro ao salvar opinião:', err);
+  } finally {
+    savingOpinion.value = false;
   }
 };
 
@@ -139,6 +173,26 @@ onMounted(() => {
                 isFavorite ? 'Remover dos Favoritos' : 'Adicionar aos Favoritos'
               }}
             </button>
+
+            <div class="opinion-section">
+              <h3 class="opinion-title">Minha Opinião</h3>
+              <textarea
+                v-model="opinionText"
+                class="opinion-textarea"
+                placeholder="Escreva sua opinião sobre o filme..."
+                rows="5"
+              ></textarea>
+              <div class="opinion-footer">
+                <button
+                  @click="saveOpinion"
+                  :disabled="savingOpinion || opinionText.trim() === ''"
+                  class="btn-save-opinion"
+                >
+                  {{ savingOpinion ? 'Salvando...' : 'Salvar' }}
+                </button>
+                <span v-if="opinionSaved" class="opinion-saved">✓ Salvo!</span>
+              </div>
+            </div>
           </div>
         </div>
       </div>
@@ -277,6 +331,71 @@ onMounted(() => {
 .btn-favorite:disabled {
   opacity: 0.6;
   cursor: not-allowed;
+}
+
+.opinion-section {
+  margin-top: 30px;
+  padding-top: 24px;
+  border-top: 1px solid #eee;
+}
+
+.opinion-title {
+  font-size: 18px;
+  font-weight: 700;
+  color: #2c3e50;
+  margin: 0 0 12px 0;
+}
+
+.opinion-textarea {
+  width: 100%;
+  padding: 12px;
+  border: 1px solid #dce1e7;
+  border-radius: 8px;
+  font-size: 15px;
+  font-family: inherit;
+  color: #34495e;
+  resize: vertical;
+  box-sizing: border-box;
+  transition: border-color 0.2s;
+}
+
+.opinion-textarea:focus {
+  outline: none;
+  border-color: #667eea;
+}
+
+.opinion-footer {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-top: 10px;
+}
+
+.btn-save-opinion {
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  color: white;
+  font-size: 15px;
+  padding: 10px 24px;
+  border: none;
+  border-radius: 8px;
+  cursor: pointer;
+  font-weight: 600;
+  transition: opacity 0.2s;
+}
+
+.btn-save-opinion:hover:not(:disabled) {
+  opacity: 0.88;
+}
+
+.btn-save-opinion:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.opinion-saved {
+  color: #27ae60;
+  font-weight: 600;
+  font-size: 15px;
 }
 
 .loading,
